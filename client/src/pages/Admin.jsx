@@ -9,7 +9,6 @@ import StatTile from "../components/StatTile.jsx";
 import ProgressBar from "../components/ProgressBar.jsx";
 import EmptyState from "../components/EmptyState.jsx";
 import Logo from "../components/Logo.jsx";
-import LaminadoresAdminSection from "../components/LaminadoresAdminSection.jsx";
 import { formatWeekLabel, generateWeekOptions } from "../lib/isoWeek.js";
 
 const STATUS_TONES = { Pendiente: "gray", "En progreso": "amber", Completado: "green", "Con problema": "red" };
@@ -347,8 +346,6 @@ export default function Admin() {
           </div>
           {exportError && <p className="text-sm text-red-600 mt-2">{exportError}</p>}
         </section>
-
-        <LaminadoresAdminSection />
 
         <section className="bg-white rounded-2xl shadow-sm p-4">
           <SectionHeader

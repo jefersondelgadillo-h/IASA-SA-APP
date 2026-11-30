@@ -1,8 +1,7 @@
 # Guardar los datos de forma permanente con Turso
 
-Por defecto, la app guarda todo (Excel cargados, estados de actividades,
-indicadores, historial de laminadores) en un archivo SQLite dentro del
-servidor. Eso funciona bien, pero en el plan gratis de Render el disco no
+Por defecto, la app guarda todo (Excel cargados, estados de actividades)
+en un archivo SQLite dentro del servidor. Eso funciona bien, pero en el plan gratis de Render el disco no
 es permanente: cada vez que el servicio se reinicia (por inactividad, o al
 volver a desplegar) se pierde todo lo que se haya subido.
 
