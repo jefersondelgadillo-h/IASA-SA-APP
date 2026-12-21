@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api.js";
 import { setTechnician } from "../lib/session.js";
 import Logo from "../components/Logo.jsx";
+import ShiftRosterCard from "../components/ShiftRosterCard.jsx";
+import { formatWeekShort } from "../lib/isoWeek.js";
 
 const ROLE_ORDER = ["Mecanico", "Electrico"];
 
@@ -13,9 +15,13 @@ export default function Login({ onLogin }) {
   const [customName, setCustomName] = useState("");
   const [useCustom, setUseCustom] = useState(false);
   const [error, setError] = useState("");
+  const [shifts, setShifts] = useState(null);
 
   useEffect(() => {
     api.getTechnicians().then(setTechnicians).catch(() => setTechnicians([]));
+    // Turnos (1ra/2da/3ra) de la semana actual: se ve de entrada, antes de
+    // iniciar sesion, para que cualquiera pueda chequearlo rapido.
+    api.getShifts().then(setShifts).catch(() => setShifts(null));
   }, []);
 
   useEffect(() => {
@@ -68,6 +74,10 @@ export default function Login({ onLogin }) {
           <Logo className="h-14" fallbackClassName="text-xl font-bold text-gray-900" />
         </div>
         <p className="text-center text-gray-500 text-sm mb-6">Programacion semanal · Planta Don Felipe</p>
+
+        <div className="mb-6">
+          <ShiftRosterCard weekLabel={shifts?.week ? formatWeekShort(shifts.week) : ""} turnos={shifts?.turnos} />
+        </div>
 
         <p className="text-sm font-medium text-gray-700 mb-2">Soy</p>
         <div className="flex flex-wrap gap-2 mb-4">
