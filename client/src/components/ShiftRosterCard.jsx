@@ -7,7 +7,7 @@ export default function ShiftRosterCard({ weekLabel, turnos }) {
   if (!turnos || turnos.every((t) => !t.mecanico && !t.electrico)) return null;
 
   return (
-    <section className="bg-white rounded-2xl shadow-sm overflow-hidden">
+    <section className="rounded-2xl border border-gray-200 overflow-hidden">
       <div className="bg-iasa-blue text-white text-center font-bold text-sm py-2 uppercase tracking-wide">
         Turnos{weekLabel ? ` · ${weekLabel}` : ""}
       </div>
