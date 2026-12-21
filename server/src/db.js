@@ -121,6 +121,22 @@ CREATE TABLE IF NOT EXISTS activity_history (
 CREATE INDEX IF NOT EXISTS idx_activities_week ON activities(week_id);
 CREATE INDEX IF NOT EXISTS idx_activities_codes ON activities(assigned_codes);
 CREATE INDEX IF NOT EXISTS idx_history_activity ON activity_history(activity_id);
+
+-- Quien esta de turno (1ra/2da/3ra) cada semana, por especialidad. Se guarda
+-- por "week_start" (no por week_id/FK a weeks) porque el supervisor puede
+-- cargar los turnos de una semana antes de que exista su Excel de
+-- actividades, o aunque nunca llegue a subirse uno.
+CREATE TABLE IF NOT EXISTS shift_assignments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  week_start TEXT NOT NULL,
+  turno TEXT NOT NULL CHECK (turno IN ('1ra', '2da', '3ra')),
+  mecanico TEXT,
+  electrico TEXT,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(week_start, turno)
+);
+
+CREATE INDEX IF NOT EXISTS idx_shift_assignments_week ON shift_assignments(week_start);
 `;
 
 // Crea las tablas si no existen, corre migraciones si hace falta, y precarga

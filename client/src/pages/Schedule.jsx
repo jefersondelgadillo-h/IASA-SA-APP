@@ -6,7 +6,8 @@ import StatTile from "../components/StatTile.jsx";
 import ProgressBar from "../components/ProgressBar.jsx";
 import EmptyState from "../components/EmptyState.jsx";
 import Logo from "../components/Logo.jsx";
-import { formatWeekLabel } from "../lib/isoWeek.js";
+import ShiftRosterCard from "../components/ShiftRosterCard.jsx";
+import { formatWeekLabel, formatWeekShort } from "../lib/isoWeek.js";
 
 const STATUS_FILTERS = ["Todos", "Pendiente", "En progreso", "Completado", "Con problema"];
 
@@ -91,6 +92,7 @@ export default function Schedule({ technician, onChangeUser }) {
   const [loadedAt, setLoadedAt] = useState(null);
   const [carryOver, setCarryOver] = useState([]);
   const [carryOverLoading, setCarryOverLoading] = useState(false);
+  const [shifts, setShifts] = useState(null);
 
   async function load(weekStart) {
     setLoading(true);
@@ -161,6 +163,26 @@ export default function Schedule({ technician, onChangeUser }) {
       cancelled = true;
     };
   }, [week, weeks]);
+
+  // Quien esta de turno (1ra/2da/3ra) en la semana que se esta viendo.
+  useEffect(() => {
+    if (!week) {
+      setShifts(null);
+      return;
+    }
+    let cancelled = false;
+    api
+      .getShifts(week)
+      .then((data) => {
+        if (!cancelled) setShifts(data);
+      })
+      .catch(() => {
+        if (!cancelled) setShifts(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [week]);
 
   // Alcance actual (segun "solo mis actividades" y especialidad) sin aplicar
   // todavia el filtro de estado: sirve de base para el resumen de avance y
@@ -294,6 +316,8 @@ export default function Schedule({ technician, onChangeUser }) {
       </header>
 
       <main className="px-4 mt-4 space-y-6">
+        <ShiftRosterCard weekLabel={week ? formatWeekShort(week) : ""} turnos={shifts?.turnos} />
+
         {loading && (
           <div className="space-y-3 animate-pulse">
             {[0, 1, 2].map((i) => (

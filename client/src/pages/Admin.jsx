@@ -22,6 +22,21 @@ function nextMonday() {
   return monday.toISOString().slice(0, 10);
 }
 
+function thisMonday() {
+  const d = new Date();
+  const day = d.getDay();
+  const diff = (day + 6) % 7; // dias desde el lunes de esta semana
+  const monday = new Date(d);
+  monday.setDate(d.getDate() - diff);
+  return monday.toISOString().slice(0, 10);
+}
+
+const TURNOS = ["1ra", "2da", "3ra"];
+
+function emptyShiftRows() {
+  return Object.fromEntries(TURNOS.map((t) => [t, { mecanico: "", electrico: "" }]));
+}
+
 function TechnicianRow({ technician, onSaved }) {
   const [name, setName] = useState(technician.name || "");
   const [role, setRole] = useState(technician.role || "");
@@ -105,6 +120,13 @@ export default function Admin() {
   const [confirmDeleteWeek, setConfirmDeleteWeek] = useState(false);
   const [deleteWeekError, setDeleteWeekError] = useState("");
 
+  const [shiftWeek, setShiftWeek] = useState(thisMonday());
+  const [shiftRows, setShiftRows] = useState(emptyShiftRows());
+  const [shiftsLoading, setShiftsLoading] = useState(false);
+  const [shiftsSaving, setShiftsSaving] = useState(false);
+  const [shiftsMsg, setShiftsMsg] = useState("");
+  const [shiftsErr, setShiftsErr] = useState("");
+
   async function handleLogin() {
     setLoginError("");
     try {
@@ -181,6 +203,56 @@ export default function Admin() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authed]);
+
+  // Turnos (1ra/2da/3ra) de la semana elegida en esa seccion: se recargan
+  // cada vez que el supervisor cambia de semana en el selector.
+  useEffect(() => {
+    if (!authed || !shiftWeek) return;
+    let cancelled = false;
+    setShiftsLoading(true);
+    setShiftsMsg("");
+    setShiftsErr("");
+    api
+      .getShifts(shiftWeek)
+      .then((data) => {
+        if (cancelled) return;
+        const rows = emptyShiftRows();
+        for (const t of data.turnos || []) {
+          rows[t.turno] = { mecanico: t.mecanico || "", electrico: t.electrico || "" };
+        }
+        setShiftRows(rows);
+      })
+      .catch((err) => {
+        if (!cancelled) setShiftsErr(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setShiftsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authed, shiftWeek]);
+
+  function handleShiftFieldChange(turno, field, value) {
+    setShiftRows((prev) => ({ ...prev, [turno]: { ...prev[turno], [field]: value } }));
+  }
+
+  async function handleSaveShifts() {
+    setShiftsSaving(true);
+    setShiftsMsg("");
+    setShiftsErr("");
+    try {
+      await api.adminSaveShifts(getAdminPassword(), {
+        week_start: shiftWeek,
+        turnos: TURNOS.map((t) => ({ turno: t, ...shiftRows[t] })),
+      });
+      setShiftsMsg("Turnos guardados.");
+    } catch (err) {
+      setShiftsErr(err.message);
+    } finally {
+      setShiftsSaving(false);
+    }
+  }
 
   async function handleUpload(e) {
     e.preventDefault();
@@ -320,6 +392,75 @@ export default function Admin() {
               </p>
             )}
           </form>
+        </section>
+
+        <section className="bg-white rounded-2xl shadow-sm p-4">
+          <SectionHeader icon="🕑" title="Turnos de la semana" />
+          <p className="text-xs text-gray-500 mb-3">
+            Quien esta de 1ra/2da/3ra, por especialidad. Se ve en la pantalla principal de los tecnicos para esa
+            semana.
+          </p>
+          <div className="mb-3">
+            <label className="block text-sm text-gray-600 mb-1">Semana</label>
+            <select
+              value={shiftWeek}
+              onChange={(e) => setShiftWeek(e.target.value)}
+              className="w-full border border-gray-300 rounded-xl p-2.5 text-sm"
+            >
+              {generateWeekOptions().map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="overflow-x-auto -mx-4 px-4">
+            <table className="w-full text-sm min-w-[480px]">
+              <thead>
+                <tr className="text-left text-gray-500 border-b">
+                  <th className="py-2 pr-3">Turno</th>
+                  <th className="py-2 pr-3">Mecanicos</th>
+                  <th className="py-2 pr-3">Electricos</th>
+                </tr>
+              </thead>
+              <tbody>
+                {TURNOS.map((t) => (
+                  <tr key={t} className="border-b last:border-0">
+                    <td className="py-2 pr-3 font-medium text-gray-700 whitespace-nowrap">{t}</td>
+                    <td className="py-2 pr-3">
+                      <input
+                        value={shiftRows[t].mecanico}
+                        onChange={(e) => handleShiftFieldChange(t, "mecanico", e.target.value)}
+                        disabled={shiftsLoading}
+                        placeholder="Nombre"
+                        className="w-full border border-gray-300 rounded-lg p-1.5 text-sm disabled:opacity-50"
+                      />
+                    </td>
+                    <td className="py-2 pr-3">
+                      <input
+                        value={shiftRows[t].electrico}
+                        onChange={(e) => handleShiftFieldChange(t, "electrico", e.target.value)}
+                        disabled={shiftsLoading}
+                        placeholder="Nombre"
+                        className="w-full border border-gray-300 rounded-lg p-1.5 text-sm disabled:opacity-50"
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <button
+            onClick={handleSaveShifts}
+            disabled={shiftsSaving || shiftsLoading}
+            className="w-full bg-iasa-blue text-white font-semibold rounded-xl py-2.5 mt-3 disabled:opacity-50"
+          >
+            {shiftsSaving ? "Guardando..." : "Guardar turnos"}
+          </button>
+          {shiftsMsg && <p className="text-sm text-green-700 mt-2">{shiftsMsg}</p>}
+          {shiftsErr && <p className="text-sm text-red-600 mt-2">{shiftsErr}</p>}
         </section>
 
         <section className="bg-white rounded-2xl shadow-sm p-4">

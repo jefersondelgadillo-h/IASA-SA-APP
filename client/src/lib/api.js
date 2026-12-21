@@ -44,6 +44,10 @@ export const api = {
   updateStatusBulk: (ids, body) =>
     request(`/activities/status`, { method: "PATCH", body: JSON.stringify({ ids, ...body }) }),
   getHistory: (id) => request(`/activities/${id}/history`),
+  getShifts: (week) => {
+    const qs = week ? `?week=${encodeURIComponent(week)}` : "";
+    return request(`/shifts${qs}`);
+  },
 
   adminLogin: (password) =>
     request("/admin/login", { method: "POST", headers: { "x-admin-password": password } }),
@@ -72,4 +76,10 @@ export const api = {
     request(`/admin/weeks/${weekStart}`, { method: "DELETE", headers: { "x-admin-password": password } }),
   adminExportHistory: (password, format = "xlsx") =>
     downloadFile(`/admin/export?format=${format}`, password, `historial.${format}`),
+  adminSaveShifts: (password, body) =>
+    request("/admin/shifts", {
+      method: "PUT",
+      headers: { "x-admin-password": password },
+      body: JSON.stringify(body),
+    }),
 };
